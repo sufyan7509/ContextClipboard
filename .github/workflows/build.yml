@@ -2,7 +2,7 @@ name: Build APK
 on:
   push:
     paths:
-      - 'project.zip'
+      - '**.zip'
   workflow_dispatch:
 
 permissions:
@@ -14,12 +14,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Unzip project.zip, then delete it
+      - name: Unzip any uploaded zip, then delete it
         run: |
-          if [ -f project.zip ]; then
-            unzip -o project.zip
-            rm project.zip
-          fi
+          find . -type f -name '*.zip' -not -path './.git/*' -print0 | while IFS= read -r -d '' z; do
+            rm -rf /tmp/unz && mkdir /tmp/unz
+            unzip -oq "$z" -d /tmp/unz
+            rm -rf /tmp/unz/__MACOSX
+            shopt -s dotglob nullglob
+            items=(/tmp/unz/*)
+            # if the zip holds one wrapper folder, use what is inside it
+            if [ ${#items[@]} -eq 1 ] && [ -d "${items[0]}" ] && [ "$(basename "${items[0]}")" != "app" ]; then
+              SRC="${items[0]}"
+            else
+              SRC=/tmp/unz
+            fi
+            cp -a "$SRC"/. .
+            rm -f "$z"
+          done
 
       - name: Move files from the old ContextClipboard folder to the repo root
         run: |
