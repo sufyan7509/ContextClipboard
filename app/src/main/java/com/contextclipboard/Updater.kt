@@ -31,6 +31,9 @@ object Updater {
         return if (Build.VERSION.SDK_INT >= 28) pi.longVersionCode else pi.versionCode.toLong()
     }
 
+    fun currentName(ctx: Context): String =
+        ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: currentVersion(ctx).toString()
+
     private fun say(quiet: Boolean, report: (String) -> Unit, msg: String) {
         if (!quiet) main.post { report(msg) }
     }
@@ -54,8 +57,9 @@ object Updater {
                 val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
                 val latest = json.getString("tag_name").filter { it.isDigit() }.toLongOrNull() ?: 0L
                 val cur = currentVersion(app)
+                val latestName = json.optString("name").substringAfterLast(' ').ifBlank { latest.toString() }
                 if (latest <= cur) {
-                    say(quiet, report, "You have the latest version (v$cur)")
+                    say(quiet, report, "You have the latest version (v${currentName(app)})")
                     return@Thread
                 }
                 var url: String? = null
@@ -71,10 +75,10 @@ object Updater {
                     say(quiet, report, "New release has no APK file")
                     return@Thread
                 }
-                main.post { report("Downloading update v$latest...") }
+                main.post { report("Downloading update v$latestName...") }
                 val file = File(app.cacheDir, "update.apk")
                 download(url, file)
-                main.post { report("Installing update v$latest...") }
+                main.post { report("Installing update v$latestName...") }
                 install(app, file)
             } catch (e: Exception) {
                 say(quiet, report, "Update check failed: ${e.message}")

@@ -792,7 +792,7 @@ class MainActivity : Activity() {
 
             add(tv("UPDATES", 11f, C_SUB, true), 18)
             add(actionCard("\u2B07", C_GREEN, "Check for updates",
-                "You have v" + Updater.currentVersion(this) + ". New versions install automatically") {
+                "You have v" + Updater.currentName(this) + ". New versions install automatically") {
                 checkUpdateNow()
             }, 8)
 
@@ -821,7 +821,7 @@ class MainActivity : Activity() {
     private fun renderAbout() {
         lastShown = null
         mode = 2
-        showFrame(COMPANY, "Context Clipboard v" + Updater.currentVersion(this), null, false) { list ->
+        showFrame(COMPANY, "Context Clipboard v" + Updater.currentName(this), null, false) { list ->
             fun add(v: View, gap: Int = 10) {
                 list.addView(v, LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
