@@ -35,6 +35,7 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
@@ -68,6 +69,7 @@ class MainActivity : Activity() {
     private var closing = false
     private var cardView: View? = null
     private var scrimView: View? = null
+    private var updateBar: ProgressBar? = null
 
     private val C_BG = Color.parseColor("#15151F")
     private val C_ITEM = Color.parseColor("#232334")
@@ -82,6 +84,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Updater.cleanup(applicationContext)
         readIntent(intent)
         incoming?.let { render(it) }
     }
@@ -722,7 +725,14 @@ class MainActivity : Activity() {
             return
         }
         toast("Checking for updates...")
-        Updater.check(this, false) { toastApp(it) }
+        Updater.check(this, false, { pct ->
+            updateBar?.let { b ->
+                if (b.isAttachedToWindow) {
+                    b.visibility = View.VISIBLE
+                    b.progress = pct
+                }
+            }
+        }) { toastApp(it) }
     }
 
     private fun a11yEnabled(): Boolean {
@@ -791,10 +801,23 @@ class MainActivity : Activity() {
             })
 
             add(tv("UPDATES", 11f, C_SUB, true), 18)
+            Updater.savedUpdate(this)?.let { sv ->
+                add(actionCard("\uD83D\uDCE6", C_GREEN, "Update v${sv.name} is ready",
+                    "Tap to install. The file stays saved until you install it", C_GREEN_BG) {
+                    Updater.installSaved(this) { toastApp(it) }
+                }, 8)
+            }
             add(actionCard("\u2B07", C_GREEN, "Check for updates",
                 "You have v" + Updater.currentName(this) + ". New versions install automatically") {
                 checkUpdateNow()
             }, 8)
+            val bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+                max = 100
+                visibility = View.GONE
+                progressTintList = ColorStateList.valueOf(C_GREEN)
+            }
+            updateBar = bar
+            add(bar, 10)
 
             add(tv("OLX / AVAILABILITY MESSAGE", 11f, C_SUB, true), 18)
             add(actionCard("\u270F", C_BLUE, "Edit message", askMessage()) { editAskMessage() }, 8)
