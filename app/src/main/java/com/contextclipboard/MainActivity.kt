@@ -53,6 +53,11 @@ class MainActivity : Activity() {
     companion object {
         @Volatile
         var shown = false
+
+        const val COMPANY = "Aethrix Labs"
+        const val DEV_NAME = "Sufyan Rajput"
+        const val DEV_EMAIL = "sufyanrana7509@gmail.com"
+        const val DEV_PHONE = "03406738611"
     }
 
     private var incoming: String? = null
@@ -117,6 +122,7 @@ class MainActivity : Activity() {
             renderSetup()
             return
         }
+        if (mode == 2) return
         if (incoming != null) return
         val prefs = getSharedPreferences("cc", Context.MODE_PRIVATE)
         if (!fromService && cardView == null) maybeAutoUpdate()
@@ -799,10 +805,53 @@ class MainActivity : Activity() {
                 tryStart(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
             }, 8)
 
+            add(tv("ABOUT", 11f, C_SUB, true), 18)
+            add(actionCard("\uD83D\uDC68\u200D\uD83D\uDCBB", C_PURPLE, "About developer",
+                "$COMPANY  \u00B7  $DEV_NAME") {
+                renderAbout()
+            }, 8)
+
             add(actionCard("\uD83D\uDE80", C_PURPLE, "Done", "Back to your clipboard", C_PURPLE) {
                 mode = 0
                 render(readClipboard())
             }, 16)
+        }
+    }
+
+    private fun renderAbout() {
+        lastShown = null
+        mode = 2
+        showFrame(COMPANY, "Context Clipboard v" + Updater.currentVersion(this), null, false) { list ->
+            fun add(v: View, gap: Int = 10) {
+                list.addView(v, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(gap) })
+            }
+
+            add(tv("Software that works for you", 13f, C_SUB), 8)
+
+            add(tv("DEVELOPER", 11f, C_SUB, true), 16)
+            add(actionCard("\uD83D\uDC68\u200D\uD83D\uDCBB", C_PURPLE, DEV_NAME,
+                "Founder and developer at $COMPANY") { }, 8)
+
+            add(tv("CONTACT", 11f, C_SUB, true), 16)
+            add(actionCard("\uD83D\uDCAC", C_GREEN, "WhatsApp", "0340 6738611", C_GREEN_BG) {
+                openWhatsApp(DEV_PHONE, "Hello $DEV_NAME, I am using Context Clipboard.")
+            }, 8)
+            add(actionCard("\u2709", C_BLUE, "Email", DEV_EMAIL) {
+                startSafe(Intent(Intent.ACTION_SENDTO,
+                    Uri.parse("mailto:$DEV_EMAIL?subject=" + Uri.encode("Context Clipboard"))))
+            }, 8)
+            add(chipRow(listOf(
+                Chip("Copy email") { copy(DEV_EMAIL, "Email copied") },
+                Chip("Copy number") { copy(DEV_PHONE, "Number copied") }
+            )), 8)
+
+            add(actionCard("\u2190", C_PURPLE, "Back", null, C_PURPLE) {
+                mode = 1
+                renderSetup()
+            }, 16)
+            add(tv("\u00A9 2026 $COMPANY. All rights reserved.", 11f, C_SUB), 16)
         }
     }
 
