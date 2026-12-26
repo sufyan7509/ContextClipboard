@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Context Clipboard</string>
+    <string name="a11y_desc">Detects when you tap Copy so Context Clipboard can show smart actions for what you copied. It does not read or store anything on your screen.</string>
+</resources>
