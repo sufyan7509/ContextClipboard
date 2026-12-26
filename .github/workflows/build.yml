@@ -2,25 +2,60 @@ name: Build APK
 on:
   push:
   workflow_dispatch:
+
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Unzip project if uploaded as zip
+
+      - name: Unzip project.zip, then delete it
         run: |
-          if [ -f project.zip ]; then unzip -o project.zip; fi
+          if [ -f project.zip ]; then
+            unzip -o project.zip
+            rm project.zip
+          fi
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
+
+      - name: Create signing key (first run only, then it is reused forever)
+        run: |
+          if [ ! -f ContextClipboard/release.keystore ]; then
+            keytool -genkeypair -keystore ContextClipboard/release.keystore \
+              -storepass contextclip -keypass contextclip -alias contextclip \
+              -keyalg RSA -keysize 2048 -validity 36500 \
+              -dname "CN=Context Clipboard, O=Personal, C=PK"
+          fi
+
+      - name: Save unzipped files to the repo
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Unzip project and update files"
+            git push
+          fi
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.5
-      - name: Build debug APK
+
+      - name: Build APK
         working-directory: ContextClipboard
-        run: gradle assembleDebug --no-daemon
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ContextClipboard-apk
-          path: ContextClipboard/app/build/outputs/apk/debug/app-debug.apk
+        run: gradle assembleDebug --no-daemon -PversionCode=${{ github.run_number }}
+
+      - name: Publish APK as a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp ContextClipboard/app/build/outputs/apk/debug/app-debug.apk ContextClipboard.apk
+          gh release create "v${{ github.run_number }}" ContextClipboard.apk \
+            --title "Context Clipboard v${{ github.run_number }}" \
+            --notes "Automatic build" --latest
