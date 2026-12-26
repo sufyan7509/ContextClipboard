@@ -63,7 +63,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Version names: 12, 12.1 ... 12.10, then 12.0.1 ... 12.0.10, then 12.0.0.1 ...
+          N=$(( ${{ github.run_number }} - 12 ))
+          if [ $N -le 0 ]; then
+            NAME="12"
+          else
+            LEVEL=$(( (N - 1) / 10 ))
+            STEP=$(( (N - 1) % 10 + 1 ))
+            NAME="12."
+            for ((i=0; i<LEVEL; i++)); do NAME="${NAME}0."; done
+            NAME="${NAME}${STEP}"
+          fi
           cp app/build/outputs/apk/debug/app-debug.apk ContextClipboard.apk
           gh release create "v${{ github.run_number }}" ContextClipboard.apk \
-            --title "Context Clipboard v${{ github.run_number }}" \
+            --title "Context Clipboard $NAME" \
             --notes "Automatic build" --latest
